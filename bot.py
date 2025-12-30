@@ -1,18 +1,21 @@
 import discord
 from discord.ext import commands
 import os
-from dotenv import load_dotenv
 
-load_dotenv()
+# TOKEN aus Environment Variable holen
 TOKEN = os.environ.get("TOKEN")
+if TOKEN is None:
+    raise ValueError("❌ Environment Variable TOKEN ist nicht gesetzt!")
 
+# Intents für Nachrichten & Threads
 intents = discord.Intents.default()
 intents.message_content = True
 intents.guilds = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-AUFTRAG_CHANNEL_ID = 1455614911546658838  # #farm-aufträge
+# Channel-ID für Aufträge (ersetze durch deine echte Channel-ID)
+AUFTRAG_CHANNEL_ID = 1455614911546658838  # z. B. #farm-aufträge
 
 @bot.command()
 async def auftrag(ctx, *, items: str):
@@ -33,11 +36,19 @@ async def auftrag(ctx, *, items: str):
         if " " not in part:
             await ctx.send(f"❌ Ungültiges Format: `{part}`. Nutze: !auftrag 12 Eisen, 6 Kartoffeln")
             return
-        menge, item_name = part.split(" ", 1)
-        item_list.append((menge.strip(), item_name.strip()))
+        menge_str, item_name = part.split(" ", 1)
+        try:
+            menge = int(menge_str)
+        except ValueError:
+            await ctx.send(f"❌ Menge muss eine Zahl sein: `{menge_str}`")
+            return
+        item_list.append((menge, item_name.strip()))
 
     # Embed für Auftrag im Channel
-    embed = discord.Embed(title=f"🌾 Auftrag von {ctx.author.display_name}", color=discord.Color.green())
+    embed = discord.Embed(
+        title=f"🌾 Auftrag von {ctx.author.display_name}",
+        color=discord.Color.green()
+    )
     embed.add_field(name="Erstellt von", value=ctx.author.mention, inline=False)
     item_text = "\n".join([f"{menge} × {item}" for menge, item in item_list])
     embed.add_field(name="Items", value=item_text, inline=False)
@@ -65,9 +76,9 @@ async def auftrag(ctx, *, items: str):
     thread_message += "\n".join([f"{menge} × {item}" for menge, item in item_list])
     await thread.send(thread_message)
 
-   
 @bot.event
 async def on_ready():
     print(f"✅ Bot online als {bot.user}")
 
+# Bot starten
 bot.run(TOKEN)
